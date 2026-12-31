@@ -1,48 +1,46 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sapna AI Video Studio</title>
 <style>
-:root{color-scheme:dark;font-family:Inter,system-ui,Arial;background:#090b12;color:#f4f5fb}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 20% 0%,#20234b 0,#090b12 42%);min-height:100vh}
+:root{color-scheme:dark;font-family:Inter,system-ui,Arial;background:#090b12;color:#f4f5fb}*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at 20% 0%,#20234b 0,#090b12 42%);min-height:100vh}
 main{max-width:980px;margin:auto;padding:42px 20px}.brand{color:#a5b4fc;font-size:13px;letter-spacing:.18em;text-transform:uppercase}
-h1{font-size:clamp(32px,6vw,54px);margin:12px 0}.sub{color:#aeb3c7;line-height:1.6;max-width:680px}
+h1{font-size:clamp(32px,6vw,54px);margin:12px 0}.sub{color:#aeb3c7;line-height:1.6;max-width:720px}
 .panel{background:#141827;border:1px solid #2b3148;border-radius:18px;padding:22px;margin-top:24px;box-shadow:0 18px 60px #0005}
 label{display:block;font-weight:650;margin:0 0 10px}textarea{width:100%;min-height:190px;background:#0c1020;border:1px solid #343b56;border-radius:12px;color:#fff;padding:15px;font:inherit;resize:vertical}
-button{background:#7c83ff;color:#090b12;border:0;border-radius:10px;padding:12px 18px;font-weight:750;cursor:pointer;margin-top:14px}button:disabled{opacity:.55;cursor:wait}
+button{background:#7c83ff;color:#090b12;border:0;border-radius:10px;padding:12px 18px;font-weight:750;cursor:pointer;margin:14px 8px 0 0}button:disabled{opacity:.55;cursor:wait}
 .note{font-size:13px;color:#9ba3bc;line-height:1.5}.scene{padding:14px 0;border-top:1px solid #2b3148}.scene h3{margin:0 0 8px}.scene p{color:#c4c9d8;line-height:1.5;margin:0}.pill{display:inline-block;color:#a5b4fc;background:#25294b;padding:4px 8px;border-radius:99px;font-size:12px}
-#error{color:#ff9b9b}#results{margin-top:18px}
-</style>
-</head>
-<body><main>
-<div class="brand">Sapna creator tools</div>
-<h1>AI Video Studio</h1>
-<p class="sub">Turn a story into consecutive one-minute scenes. Each scene can later be split into shorter generated clips, assembled, narrated and prepared for YouTube.</p>
-<section class="panel">
-<label for="story">Your story</label>
+#error{color:#ff9b9b}#status{color:#a5b4fc;white-space:pre-wrap}.prompt{white-space:pre-wrap;background:#0c1020;padding:12px;border-radius:10px;color:#cbd1e3;margin-top:10px}input[type=file]{display:block;margin-top:12px;color:#cbd1e3;max-width:100%}
+</style></head><body><main>
+<div class="brand">Sapna creator tools</div><h1>AI Video Studio</h1>
+<p class="sub">Turn a story into one-minute scenes, prepare cinematic prompts, then combine generated clips into one downloadable video.</p>
+<section class="panel"><label for="story">Your story</label>
 <textarea id="story" placeholder="Paste or write your story here..."></textarea>
-<div class="note">Scene duration is fixed at 60 seconds. The splitter estimates narration length at about 130 words per minute.</div>
-<button id="split">Divide into 1-minute scenes</button>
-<div id="error" role="alert"></div><div id="results"></div>
-</section>
-<section class="panel">
-<h2>Video generation connection</h2>
-<p class="note">The app is deployed separately from the video model. To generate actual videos without a commercial API key, connect a GPU machine running a compatible open-source workflow (such as ComfyUI with a supported video model) using the server-side COMFYUI_URL setting. Do not put private credentials in this page.</p>
-<p class="note">Render's standard web service hosts this studio; it does not supply the GPU required by large video-generation models.</p>
-</section>
-</main>
+<div class="note">Each scene is planned for about 60 seconds of narration (approximately 130 words).</div>
+<button id="split">Divide into 1-minute scenes</button><button id="save" disabled>Download scene plan</button>
+<div id="error" role="alert"></div><div id="results"></div></section>
+<section class="panel"><h2>Generate AI clips</h2>
+<p class="note">Scene prompts are prepared automatically above. Actual AI generation still needs a compatible GPU video model server; this Render website does not include a video-generation GPU. The connection is not active yet.</p>
+<p class="note">Once clips are generated, upload them below in scene order to combine them.</p>
+<h2>Combine clips into one video</h2><label for="clips">Select generated video clips in scene order</label>
+<input id="clips" type="file" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.m4v,.webm" multiple>
+<button id="assemble">Merge and download final video</button><div id="status"></div>
+</section></main>
 <script>
-const button=document.querySelector('#split'), story=document.querySelector('#story'), results=document.querySelector('#results'), error=document.querySelector('#error');
-button.addEventListener('click',async()=>{
- error.textContent=''; results.innerHTML='';
- if(story.value.trim().length<20){error.textContent='Please enter a story of at least 20 characters.';return;}
- button.disabled=true;button.textContent='Dividing story...';
- try{
-  const r=await fetch('/api/split-story',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({story:story.value,scene_seconds:60})});
-  const data=await r.json();if(!r.ok)throw new Error(data.detail||'Could not split story');
-  results.innerHTML='<h2>'+data.scene_count+' scene(s) created</h2>'+data.scenes.map(s=>'<article class="scene"><h3>Scene '+s.scene+' <span class="pill">'+s.start_seconds+'–'+s.end_seconds+' sec</span></h3><p></p></article>').join('');
-  [...results.querySelectorAll('.scene p')].forEach((p,i)=>p.textContent=data.scenes[i].story);
- }catch(e){error.textContent=e.message;}finally{button.disabled=false;button.textContent='Divide into 1-minute scenes';}
-});
+let latest=null;const button=document.querySelector('#split'),story=document.querySelector('#story'),results=document.querySelector('#results'),error=document.querySelector('#error'),save=document.querySelector('#save');
+button.addEventListener('click',async()=>{error.textContent='';results.innerHTML='';save.disabled=true;
+if(story.value.trim().length<20){error.textContent='Please enter a story of at least 20 characters.';return;}
+button.disabled=true;button.textContent='Dividing story...';
+try{const r=await fetch('/api/split-story',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({story:story.value,scene_seconds:60})});
+const data=await r.json();if(!r.ok)throw new Error(data.detail||'Could not split story');latest=data;
+results.innerHTML='<h2>'+data.scene_count+' scene(s) created</h2>'+data.scenes.map(s=>'<article class="scene"><h3>Scene '+s.scene+' <span class="pill">'+s.start_seconds+'–'+s.end_seconds+' sec</span></h3><p></p><details><summary>Show cinematic video prompt</summary><div class="prompt"></div></details></article>').join('');
+[...results.querySelectorAll('.scene')].forEach((el,i)=>{el.querySelector('p').textContent=data.scenes[i].story;el.querySelector('.prompt').textContent=data.scenes[i].video_prompt;});save.disabled=false;
+}catch(e){error.textContent=e.message;}finally{button.disabled=false;button.textContent='Divide into 1-minute scenes';}});
+save.addEventListener('click',()=>{if(!latest)return;const blob=new Blob([JSON.stringify(latest,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='sapna-scene-plan.json';a.click();URL.revokeObjectURL(a.href);});
+document.querySelector('#assemble').addEventListener('click',async()=>{const files=document.querySelector('#clips').files,status=document.querySelector('#status');status.textContent='';
+if(!files.length){status.textContent='Please select your generated clips first.';return;}
+const fd=new FormData();[...files].forEach(f=>fd.append('clips',f));const btn=document.querySelector('#assemble');btn.disabled=true;btn.textContent='Merging clips...';
+try{const r=await fetch('/api/assemble',{method:'POST',body:fd});if(!r.ok){let d={};try{d=await r.json()}catch{}throw new Error(d.detail||'Video merge failed');}
+const blob=await r.blob();const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='sapna_final_video.mp4';a.click();URL.revokeObjectURL(a.href);status.textContent='Merged video is ready and downloading.';
+}catch(e){status.textContent=e.message;}finally{btn.disabled=false;btn.textContent='Merge and download final video';}});
 </script></body></html>
